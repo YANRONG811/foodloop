@@ -1,0 +1,556 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>惜食雷達 FoodLoop</title>
+<meta name="claude:search" content="惜食雷達 FoodLoop 是一個校園剩食即時分享網站。社團、餐廳把活動結束後剩下的餐點上架，學生依地點與截止時間找到食物、預約並取得取餐碼，也能安裝成手機 App。網站有一句話自動填表、倒數計時清單與個人惜食成就，配色是亮黃與番茄紅。類似剩食分享平台、惜食地圖。">
+<link rel="manifest" href="manifest.json">
+<meta name="theme-color" content="#ffd23f">
+<link rel="icon" type="image/svg+xml" href="icon.svg">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="惜食雷達">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Noto+Sans+TC:wght@400;500;700;900&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#ffffff,#15130e);--ink:light-dark(#1d1a16,#f4efe2);--mute:light-dark(#5f5a50,#b5ad9c);--line:light-dark(#e9e4d8,#2f2b22);--card:light-dark(#ffffff,#1e1b14);--soft:light-dark(#fff6cf,#262010);--sun:light-dark(#ffd23f,#2a2309);--sunInk:light-dark(#1d1a16,#ffe27a);--tom:#ff4d2e;--tomInk:#ffffff;--leaf:#2f9e5b}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.6 "Noto Sans TC",system-ui,"PingFang TC","Microsoft JhengHei",sans-serif;overflow-x:clip}
+h1,h2,h3{line-height:1.15;margin:0}h2{font-size:clamp(28px,4vw,40px);font-weight:900}
+.wrap{max-width:1240px;margin:0 auto;padding:0 20px}
+section{padding:64px 0}
+.btn{font:inherit;font-weight:700;min-height:44px;padding:10px 20px;border-radius:999px;border:2px solid var(--ink);background:var(--ink);color:var(--bg);cursor:pointer}
+.btn.alt{background:transparent;color:inherit}.btn.hot{background:var(--tom);border-color:var(--tom);color:var(--tomInk)}
+.btn:disabled{opacity:.4;cursor:not-allowed}
+:focus-visible{outline:3px solid var(--tom);outline-offset:2px}
+.lead{color:var(--mute);max-width:62ch;margin:12px 0 28px}
+.mini{font-size:13px;color:var(--mute)}
+html{scroll-padding-top:72px;scroll-behavior:smooth}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}html{scroll-behavior:auto}}
+</style>
+</head>
+<body>
+
+<style>
+nav{position:sticky;top:0;z-index:20;background:var(--sun);color:var(--sunInk);border-bottom:2px solid var(--ink)}
+nav .wrap{display:flex;align-items:center;gap:16px;min-height:60px}
+.logo{font-weight:900;font-size:20px;text-decoration:none;color:inherit;display:flex;align-items:center;gap:8px;white-space:nowrap}
+.logo svg{width:38px;height:38px;flex:none;border-radius:10px;box-shadow:2px 2px 0 var(--ink)}
+.links{display:flex;gap:6px;margin-left:auto;padding:4px}
+.links a{display:flex;align-items:center;gap:6px;color:inherit;text-decoration:none;font-weight:700;font-size:15px;padding:7px 14px;border-radius:999px;border:2px solid transparent;white-space:nowrap;transition:transform .15s,box-shadow .15s,background .15s}
+.links svg,.install svg{width:18px;height:18px;fill:none;stroke:currentColor;stroke-width:2.2;stroke-linecap:round;stroke-linejoin:round;flex:none}
+.links a:hover{background:var(--card);color:var(--ink);border-color:var(--ink);transform:translate(-2px,-2px);box-shadow:3px 3px 0 var(--ink)}
+.links a.on{background:var(--ink);color:var(--sun);border-color:var(--ink)}
+.install{display:flex;align-items:center;gap:6px;font:inherit;font-weight:700;font-size:15px;min-height:42px;padding:6px 16px;border-radius:999px;border:2px solid var(--ink);background:var(--tom);color:#fff;cursor:pointer;box-shadow:3px 3px 0 var(--ink);white-space:nowrap;transition:transform .15s,box-shadow .15s}
+.install:hover{transform:translate(-1px,-1px);box-shadow:4px 4px 0 var(--ink)}.install:active{transform:translate(2px,2px);box-shadow:1px 1px 0 var(--ink)}
+.install[hidden]{display:none}
+@media(max-width:900px){.links a span{display:none}.links a{padding:8px 10px}}
+@media(max-width:640px){.links{display:none}nav .wrap{min-height:58px}.install{margin-left:auto}.install b{display:none}}
+@media(max-width:400px){.logo span{display:none}}
+.tabbar{display:none}
+@media(max-width:640px){
+.tabbar{display:grid;grid-template-columns:repeat(4,1fr);position:fixed;left:0;right:0;bottom:0;z-index:30;background:var(--card);border-top:2px solid var(--ink);padding-bottom:env(safe-area-inset-bottom)}
+.tabbar a{display:flex;flex-direction:column;align-items:center;gap:2px;min-height:58px;justify-content:center;font-size:13px;font-weight:700;color:var(--mute);text-decoration:none}
+.tabbar svg{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+.tabbar a.on{color:var(--tom)}
+body{padding-bottom:calc(60px + env(safe-area-inset-bottom))}
+.toast{bottom:calc(76px + env(safe-area-inset-bottom))!important}
+}
+</style>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true"><symbol id="logo" viewBox="0 0 64 64"><rect width="64" height="64" rx="15" fill="#ff4d2e"/><g stroke="#fff" stroke-width="3.2" fill="none" stroke-linecap="round"><path d="M25.5 17.5a9 9 0 0 1 13 0"/><path d="M20.5 12a16 16 0 0 1 23 0"/></g><path d="M18 33a14 9 0 0 1 28 0z" fill="#fff" stroke="#1d1a16" stroke-width="3" stroke-linejoin="round"/><circle cx="36" cy="28.5" r="2.6" fill="#2f9e5b"/><path d="M12 33h40a20 18 0 0 1-40 0z" fill="#ffd23f" stroke="#1d1a16" stroke-width="3" stroke-linejoin="round"/><path d="M22 41h20" stroke="#1d1a16" stroke-width="2.4" stroke-linecap="round" opacity=".35"/><rect x="24" y="50" width="16" height="4.5" rx="2.2" fill="#1d1a16"/></symbol></svg>
+<nav><div class="wrap">
+  <a class="logo" href="#home" aria-label="惜食雷達 FoodLoop 首頁"><svg aria-hidden="true"><use href="#logo"/></svg>惜食雷達 <span>FoodLoop</span></a>
+  <div class="links">
+    <a href="#home" data-s="home" title="首頁"><svg viewBox="0 0 24 24"><path d="M3 11l9-7 9 7v9a1 1 0 0 1-1 1h-5v-6H9v6H4a1 1 0 0 1-1-1z"/></svg><span>首頁</span></a>
+    <a href="#list" data-s="list" title="找剩食"><svg viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"/><path d="M20 20l-4-4"/></svg><span>找剩食</span></a>
+    <a href="#post" data-s="post" title="發布"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 8v8M8 12h8"/></svg><span>發布</span></a>
+    <a href="#me" data-s="me" title="我的成就"><svg viewBox="0 0 24 24"><path d="M12 3l2.6 5.3 5.9.9-4.3 4.1 1 5.8L12 16.4 6.8 19.1l1-5.8L3.5 9.2l5.9-.9z"/></svg><span>我的成就</span></a>
+  </div>
+  <button class="install" id="installBtn" type="button"><svg viewBox="0 0 24 24"><rect x="6" y="2.5" width="12" height="19" rx="2.5"/><path d="M12 8v6M9.5 11.5 12 14l2.5-2.5"/></svg>安裝<b> App</b></button>
+</div></nav>
+<div class="tabbar" id="tabbar" aria-label="手機版導覽">
+  <a href="#home" data-s="home"><svg viewBox="0 0 24 24"><path d="M3 11l9-7 9 7v9a1 1 0 0 1-1 1h-5v-6H9v6H4a1 1 0 0 1-1-1z"/></svg>首頁</a>
+  <a href="#list" data-s="list"><svg viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"/><path d="M20 20l-4-4"/></svg>找剩食</a>
+  <a href="#post" data-s="post"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 8v8M8 12h8"/></svg>發布</a>
+  <a href="#me" data-s="me"><svg viewBox="0 0 24 24"><path d="M12 3l2.6 5.3 5.9.9-4.3 4.1 1 5.8L12 16.4 6.8 19.1l1-5.8L3.5 9.2l5.9-.9z"/></svg>成就</a>
+</div>
+
+<style>
+.hero{background:var(--sun);color:var(--sunInk);padding:56px 0 64px;border-bottom:2px solid var(--ink)}
+.hero .wrap{display:grid;grid-template-columns:minmax(0,1.1fr) minmax(0,.9fr);gap:40px;align-items:center}
+.hero h1{font-size:clamp(34px,5.4vw,56px);font-weight:900;line-height:1.08}
+.hero p{font-size:18px;max-width:34ch;margin:18px 0 26px}
+.hero .cta{display:flex;flex-wrap:wrap;gap:12px}
+.hero .btn.alt{border-color:var(--sunInk);color:var(--sunInk)}
+.stats{display:flex;flex-wrap:wrap;gap:28px;margin-top:36px}
+.stats b{display:block;font-size:40px;font-weight:900;line-height:1}
+.stats span{font-size:14px}
+.hero svg{width:100%;height:auto;max-height:420px}
+@media(max-width:820px){.hero .wrap{grid-template-columns:1fr}.hero svg{max-height:280px}}
+@media(max-width:480px){.hero{padding:36px 0 44px}.hero .cta a{flex:1 1 100%}.stats{gap:20px;margin-top:28px}.stats b{font-size:34px}}
+@media(min-width:821px) and (max-height:700px){.hero svg{max-height:320px}}
+</style>
+<header class="hero" id="home"><div class="wrap">
+  <div>
+    <h1>活動結束的便當，<br>別讓它進垃圾桶。</h1>
+    <p>社團、餐廳把剩下的餐點上架，你在截止前預約、憑取餐碼領取。一份不浪費，也幫你省一餐。</p>
+    <div class="cta"><a class="btn hot" href="#list" style="text-decoration:none;display:inline-grid;place-items:center">看看現在有什麼</a><a class="btn alt" href="#post" style="text-decoration:none;display:inline-grid;place-items:center">我有剩食要分享</a></div>
+    <div class="stats">
+      <div><b id="hQty">0</b><span>份現在可領</span></div>
+      <div><b id="hLoc">0</b><span>個地點有剩食</span></div>
+      <div><b id="hSaved">0</b><span>份由你救下</span></div>
+    </div>
+  </div>
+  <svg viewBox="0 0 420 380" role="img" aria-label="一個打開的便當盒，旁邊有倒數計時標籤和地點圖釘">
+    <ellipse cx="210" cy="340" rx="170" ry="18" fill="#000" opacity=".12"/>
+    <rect x="50" y="130" width="320" height="200" rx="26" fill="#ff4d2e" stroke="#1d1a16" stroke-width="4"/>
+    <rect x="70" y="150" width="280" height="160" rx="16" fill="#fff8e6" stroke="#1d1a16" stroke-width="3"/>
+    <line x1="210" y1="150" x2="210" y2="310" stroke="#1d1a16" stroke-width="3"/>
+    <line x1="210" y1="230" x2="350" y2="230" stroke="#1d1a16" stroke-width="3"/>
+    <g fill="#ffffff" stroke="#e6dcc4" stroke-width="2"><circle cx="105" cy="190" r="16"/><circle cx="140" cy="182" r="16"/><circle cx="175" cy="192" r="16"/><circle cx="100" cy="226" r="16"/><circle cx="136" cy="220" r="16"/><circle cx="172" cy="228" r="16"/><circle cx="110" cy="264" r="16"/><circle cx="148" cy="258" r="16"/><circle cx="182" cy="270" r="16"/></g>
+    <circle cx="140" cy="224" r="10" fill="#ff4d2e"/>
+    <ellipse cx="250" cy="192" rx="26" ry="20" fill="#ffd23f" stroke="#1d1a16" stroke-width="3"/><circle cx="250" cy="192" r="9" fill="#ff9f1c"/>
+    <path d="M290 172q30-8 44 18q-14 26-44 18q-12-18 0-36z" fill="#b5651d" stroke="#1d1a16" stroke-width="3"/>
+    <g fill="#2f9e5b" stroke="#1d1a16" stroke-width="2.5"><circle cx="240" cy="268" r="15"/><circle cx="266" cy="258" r="15"/><circle cx="262" cy="284" r="15"/></g>
+    <g fill="#ff7a59" stroke="#1d1a16" stroke-width="2.5"><rect x="296" y="252" width="38" height="16" rx="8"/><rect x="300" y="274" width="38" height="16" rx="8"/></g>
+    <g stroke="#1d1a16" stroke-width="7" stroke-linecap="round"><line x1="60" y1="96" x2="250" y2="124"/></g>
+    <g stroke="#c98a4b" stroke-width="4" stroke-linecap="round"><line x1="60" y1="96" x2="250" y2="124"/></g>
+    <g transform="translate(270 40) rotate(6)">
+      <rect width="130" height="62" rx="14" fill="#1d1a16"/>
+      <text x="65" y="26" fill="#ffd23f" font-size="15" text-anchor="middle" font-weight="700" font-family="Noto Sans TC, sans-serif">剩餘時間</text>
+      <text x="65" y="50" fill="#fff" font-size="22" text-anchor="middle" font-weight="900" font-family="Noto Sans TC, sans-serif">38:00</text>
+    </g>
+    <g transform="translate(26 40)">
+      <path d="M26 0a26 26 0 0 1 26 26c0 20-26 46-26 46S0 46 0 26A26 26 0 0 1 26 0z" fill="#ffffff" stroke="#1d1a16" stroke-width="4"/>
+      <circle cx="26" cy="26" r="9" fill="#ff4d2e"/>
+    </g>
+  </svg>
+</div></header>
+
+<style>
+.who{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,220px),1fr));gap:20px;margin:8px 0 40px}
+.who div{border:2px solid var(--ink);border-radius:20px;padding:22px;background:var(--card)}
+.who h3{font-size:20px;margin-bottom:6px}.who p{margin:0;color:var(--mute)}
+.who .role{display:inline-block;font-size:13px;font-weight:700;background:var(--sun);color:var(--sunInk);border-radius:999px;padding:2px 10px;margin-bottom:10px}
+.ps{background:var(--ink);color:var(--bg);border-radius:24px;padding:28px 32px;font-size:clamp(18px,2.2vw,22px);font-weight:500}
+.ps b{color:var(--tom)}
+.flow{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px;margin-top:28px;counter-reset:s}
+.flow div{background:var(--soft);border-radius:16px;padding:18px}
+.flow div::before{counter-increment:s;content:counter(s);display:inline-grid;place-items:center;width:30px;height:30px;border-radius:50%;background:var(--tom);color:#fff;font-weight:900;margin-bottom:8px}
+.flow b{display:block}.flow span{font-size:14px;color:var(--mute)}
+@media(max-width:820px){.flow{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media(max-width:640px){section{padding:44px 0}.ps{padding:22px}}
+</style>
+<section id="about"><div class="wrap">
+  <h2>剩食其實就在隔壁教室，只是沒人知道</h2>
+  <p class="lead">校園裡每天都有講座茶點、社團活動便當、餐廳打烊前的餐點剩下來。有人想要，有人想送，中間缺的是一個「現在、哪裡、還剩幾份」的即時資訊。</p>
+  <div class="who">
+    <div><span class="role">主要使用者</span><h3>想省錢的外宿學生</h3><p>生活費有限，晚上常不知道吃什麼；聽說哪裡有剩便當時，通常已經被拿完或丟掉了。</p></div>
+    <div><span class="role">分享者</span><h3>社團與系學會幹部</h3><p>活動便當訂多了，只能在群組喊「有人要嗎」，訊息很快被洗掉，最後還是得自己處理。</p></div>
+    <div><span class="role">分享者</span><h3>校內餐廳與合作社</h3><p>打烊前的餐點想低價或免費釋出，卻沒有管道通知學生、也不知道會有多少人來。</p></div>
+  </div>
+  <div class="ps"><b>問題陳述：</b>大學生需要一個能在剩食被丟棄<b>之前</b>，即時知道「哪裡、還剩幾份、幾點截止」的方法，因為現在的消息散落在各個群組，等看到時往往已經來不及。</div>
+  <div class="flow">
+    <div><b>分享者上架</b><span>一句話輸入，自動整理成清單</span></div>
+    <div><b>學生搜尋</b><span>依地點、素食、截止時間篩選</span></div>
+    <div><b>預約取餐碼</b><span>保留份數，避免白跑一趟</span></div>
+    <div><b>累積成就</b><span>看見自己救下幾份食物</span></div>
+  </div>
+</div></section>
+
+<style>
+#list{background:var(--soft);border-top:2px solid var(--ink);border-bottom:2px solid var(--ink)}
+.head{display:flex;flex-wrap:wrap;align-items:end;justify-content:space-between;gap:12px}
+.tools{display:flex;flex-wrap:wrap;gap:10px;align-items:center;margin:22px 0}
+.chips{display:flex;flex-wrap:wrap;gap:8px}
+.chip{font:inherit;font-size:15px;min-height:44px;padding:8px 16px;border-radius:999px;border:2px solid var(--ink);background:var(--card);color:var(--ink);cursor:pointer}
+.chip[aria-pressed=true]{background:var(--ink);color:var(--bg)}
+.tools input[type=search],.tools select{font:inherit;font-size:16px;min-height:44px;padding:8px 14px;border-radius:12px;border:2px solid var(--ink);background:var(--card);color:var(--ink)}
+.tools input[type=search]{flex:1 1 200px}
+.veg{display:flex;align-items:center;gap:8px;min-height:44px;cursor:pointer;font-weight:500}
+.veg input{width:22px;height:22px;accent-color:var(--leaf)}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,270px),1fr));gap:18px}
+.card{background:var(--card);border:2px solid var(--ink);border-radius:20px;padding:18px;display:flex;flex-direction:column;gap:8px;transition:transform .2s}
+.card.new{animation:pop 1.6s}
+@keyframes pop{0%{transform:scale(.94);box-shadow:0 0 0 6px var(--tom)}100%{transform:none;box-shadow:none}}
+.card.off{opacity:.5}
+.tags{display:flex;gap:6px;flex-wrap:wrap}
+.tag{font-size:13px;font-weight:700;padding:2px 10px;border-radius:999px;background:var(--sun);color:var(--sunInk)}
+.tag.v{background:var(--leaf);color:#fff}.tag.hurry{background:var(--tom);color:#fff}
+.card h3{font-size:19px}
+.where{margin:0;color:var(--mute);font-size:14px}
+.meta{display:flex;justify-content:space-between;align-items:baseline;gap:8px;margin-top:auto}
+.meta b{font-size:28px;font-weight:900}
+.cd{font-weight:700;font-variant-numeric:tabular-nums}.cd.hot{color:var(--tom)}
+.bar{height:8px;border-radius:9px;background:var(--line);overflow:hidden}.bar i{display:block;height:100%;background:var(--leaf);border-radius:9px}
+.bar i.hot{background:var(--tom)}
+.card small{font-size:13px;color:var(--mute)}
+@media(max-width:640px){.chips{flex-wrap:nowrap;overflow-x:auto;scrollbar-width:none;margin:0 -20px;padding:2px 20px;scroll-snap-type:x proximity}.chips::-webkit-scrollbar{display:none}.chip{flex:none;scroll-snap-align:start}.tools select{flex:1 1 auto}.tools{margin:14px 0}}
+@media(min-width:1600px){.grid{grid-template-columns:repeat(4,minmax(0,1fr))}}
+.mode{font-size:14px;font-weight:700;margin:0;display:flex;align-items:center;gap:8px;color:var(--mute)}.mode i{width:10px;height:10px;border-radius:50%;background:var(--mute);flex:none}.mode.on{color:var(--leaf)}.mode.on i{background:var(--leaf);box-shadow:0 0 0 4px rgba(47,158,91,.2)}
+.empty .btn{margin-top:14px}
+.empty{grid-column:1/-1;text-align:center;padding:40px;border:2px dashed var(--mute);border-radius:20px;color:var(--mute)}
+</style>
+<section id="list"><div class="wrap">
+  <div class="head"><div><h2>現在可以領的剩食</h2><p class="lead" style="margin-bottom:0">倒數時間每秒更新，紅色代表 15 分鐘內截止。</p></div><p class="mode" id="mode"></p></div>
+  <div class="tools">
+    <div class="chips" id="locChips" role="group" aria-label="依地點篩選"></div>
+  </div>
+  <div class="tools">
+    <input type="search" id="q" placeholder="搜尋品名，例如：便當、餅乾" aria-label="搜尋剩食">
+    <select id="sort" aria-label="排序方式"><option value="dl">最快截止優先</option><option value="qty">數量最多優先</option></select>
+    <label class="veg"><input type="checkbox" id="vegOnly">只看素食</label>
+  </div>
+  <div class="grid" id="grid"></div>
+</div></section>
+
+<style>
+.post{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:28px;align-items:start}
+.ai{background:var(--ink);color:var(--bg);border-radius:24px;padding:26px}
+.ai h3{font-size:22px;margin-bottom:6px}.ai p{margin:0 0 14px;opacity:.8;font-size:15px}
+.ai textarea{width:100%;font:inherit;font-size:16px;min-height:120px;border-radius:14px;border:0;padding:14px;resize:vertical;background:var(--bg);color:var(--ink)}
+.ai .row{display:flex;flex-wrap:wrap;gap:8px;margin-top:12px}
+.ai .btn{background:var(--tom);border-color:var(--tom);color:#fff}
+.ex{font:inherit;font-size:13px;border:1px solid currentColor;background:transparent;color:inherit;border-radius:999px;padding:6px 12px;cursor:pointer;opacity:.85;min-height:36px}
+.found{display:flex;flex-wrap:wrap;gap:6px;margin-top:14px;min-height:10px}
+.found span{font-size:13px;padding:4px 10px;border-radius:999px;background:var(--sun);color:#1d1a16;font-weight:700}
+.found span.miss{background:transparent;border:1px dashed currentColor;color:inherit;font-weight:400}
+form{border:2px solid var(--ink);border-radius:24px;padding:26px;display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:14px;background:var(--card)}
+form label{display:flex;flex-direction:column;gap:4px;font-weight:700;font-size:14px}
+form .full{grid-column:1/-1}
+form .hint{font-weight:400;font-size:13px;color:var(--mute)}
+form input,form select{font:inherit;font-size:16px;font-weight:400;min-height:44px;padding:8px 12px;border-radius:12px;border:2px solid var(--line);background:var(--bg);color:var(--ink);transition:border-color .3s,background .3s}
+form input.filled,form select.filled{border-color:var(--tom);background:light-dark(#fff1ec,#2c1712)}
+form .chk{flex-direction:row;align-items:center;gap:8px;min-height:44px}
+form .chk input{width:22px;height:22px;min-height:0;accent-color:var(--leaf)}
+.err{color:var(--tom);font-size:14px;margin:0;min-height:1em}
+@media(max-width:820px){.post{grid-template-columns:1fr}}
+@media(max-width:480px){form{grid-template-columns:1fr}}
+</style>
+<section id="post"><div class="wrap">
+  <h2>有剩食？30 秒上架</h2>
+  <p class="lead">不想一格一格填？直接用平常在群組講話的方式打一句話，讓 AI 小幫手幫你整理成表單，確認後再送出。</p>
+  <div class="post">
+    <div class="ai">
+      <h3>AI 一句話填表</h3>
+      <p>說清楚「什麼、幾份、在哪、幾點前」就好。</p>
+      <textarea id="aiText" aria-label="用一句話描述剩食" placeholder="例如：活動中心 302 剩 12 個排骨便當，晚上 8 點前來拿"></textarea>
+      <div class="row">
+        <button class="btn" id="aiGo" type="button">幫我整理</button>
+        <button class="ex" type="button" data-ex="圖書館 1 樓還有 15 杯無糖綠茶，下午 5 點半前">試試：飲料</button>
+        <button class="ex" type="button" data-ex="管院講座剩 20 份素食餅乾，40 分鐘內來拿，放在 B1 演講廳外">試試：點心</button>
+      </div>
+      <div class="found" id="found" aria-live="polite"></div>
+      <p class="mini" style="color:inherit;opacity:.7;margin-top:12px">展示版以關鍵字規則模擬語意解析，正式版可串接大型語言模型 API。</p>
+    </div>
+    <form id="form" novalidate>
+      <label class="full">品名<input id="fName" placeholder="例如：排骨便當" maxlength="30"></label>
+      <label>數量（份）<input id="fQty" type="number" min="1" max="500" inputmode="numeric"></label>
+      <label>分類<select id="fCat"></select></label>
+      <label>地點<input id="fLoc" list="locList" placeholder="例如：工程館 E301" maxlength="24" autocomplete="off"><datalist id="locList"></datalist><small class="hint">任何大樓或教室都能直接輸入</small></label>
+      <label>截止時間<input id="fTime" type="time"></label>
+      <label class="full">取餐說明<input id="fNote" placeholder="例如：3 樓 302 室門口" maxlength="40"></label>
+      <label>發布單位<input id="fBy" placeholder="例如：熱舞社" maxlength="16"></label>
+      <label class="chk"><input type="checkbox" id="fVeg">素食可食</label>
+      <p class="err full" id="fErr" role="alert"></p>
+      <div class="full" style="display:flex;gap:10px;flex-wrap:wrap"><button class="btn hot" type="submit">確認上架</button><button class="btn alt" type="reset">清空</button></div>
+    </form>
+  </div>
+</div></section>
+
+<style>
+#me{background:var(--ink);color:var(--bg)}
+#me .lead{color:inherit;opacity:.75}
+.big{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:18px;margin:10px 0 28px}
+.big div{border:2px solid currentColor;border-radius:20px;padding:22px}
+.big b{display:block;font-size:clamp(40px,6vw,60px);font-weight:900;line-height:1;color:var(--sun)}
+:root[data-theme=dark] .big b{color:#ffd23f}
+@media(prefers-color-scheme:dark){:root:not([data-theme=light]) .big b{color:#ffd23f}}
+.badges{display:flex;flex-wrap:wrap;gap:10px;margin-bottom:36px}
+.badge{padding:10px 16px;border-radius:14px;border:2px dashed currentColor;opacity:.45;font-weight:700}
+.badge.on{opacity:1;border-style:solid;background:var(--tom);border-color:var(--tom);color:#fff}
+.badge small{display:block;font-weight:400;font-size:13px}
+.res{display:grid;gap:10px}
+.r{display:flex;flex-wrap:wrap;align-items:center;gap:12px;justify-content:space-between;background:rgba(127,127,127,.15);border-radius:16px;padding:14px 18px}
+.r .code{font-size:24px;font-weight:900;letter-spacing:.1em;font-variant-numeric:tabular-nums}
+.r .acts{display:flex;gap:8px}
+.r .btn{background:var(--bg);color:var(--ink);border-color:var(--bg);min-height:40px;padding:6px 14px}
+.r .btn.alt{background:transparent;color:var(--bg)}
+.r.done{opacity:.55}
+@media(max-width:640px){.big{grid-template-columns:1fr}}
+</style>
+<section id="me"><div class="wrap">
+  <h2>我的惜食成就</h2>
+  <p class="lead">每領取一份，就少一份食物進垃圾桶。</p>
+  <div class="big">
+    <div><b id="mSaved">0</b>份食物被你救下</div>
+    <div><b id="mCo2">0</b>公斤 CO₂e 估計減量</div>
+    <div><b id="mPost">0</b>次分享上架</div>
+  </div>
+  <div class="badges" id="badges"></div>
+  <h3 style="font-size:22px;margin-bottom:14px">我的預約</h3>
+  <div class="res" id="resList"></div>
+  <p class="mini" style="color:inherit;opacity:.65;margin-top:18px">減碳量以每份約 1 公斤 CO₂e 粗估（依 FAO 糧食浪費碳足跡換算），僅供展示。</p>
+</div></section>
+
+<style>
+footer{padding:36px 0;border-top:2px solid var(--ink)}
+footer .wrap{display:flex;flex-wrap:wrap;gap:16px;justify-content:space-between;align-items:center}
+.log{font-size:14px;color:var(--mute);margin:6px 0 0;padding-left:18px}
+</style>
+<footer><div class="wrap">
+  <div><b style="display:inline-flex;align-items:center;gap:8px"><svg style="width:28px;height:28px;border-radius:8px" aria-hidden="true"><use href="#logo"/></svg>惜食雷達 FoodLoop</b>・校園剩食即時分享
+    <ul class="log" id="log"></ul>
+  </div>
+  <button class="btn alt" id="reset" type="button">重設展示資料</button>
+</div></footer>
+
+<style>
+dialog{border:2px solid var(--ink);border-radius:24px;padding:0;max-width:min(420px,92vw);width:100%;background:var(--card);color:var(--ink)}
+dialog::backdrop{background:rgba(20,16,8,.55)}
+.dlg{padding:26px;display:grid;gap:14px;text-align:center}
+.dlg h3{font-size:22px}
+.step{display:flex;justify-content:center;align-items:center;gap:16px}
+.step button{width:48px;height:48px;border-radius:50%;border:2px solid var(--ink);background:transparent;color:inherit;font-size:22px;cursor:pointer}
+.step b{font-size:36px;min-width:2ch}
+.bigcode{font-size:44px;font-weight:900;letter-spacing:.15em;color:var(--tom)}
+.qr{width:150px;height:150px;margin:0 auto;background:#fff;padding:8px;border-radius:12px}
+.toast{position:fixed;left:50%;bottom:24px;transform:translate(-50%,40px);opacity:0;background:var(--ink);color:var(--bg);padding:12px 20px;border-radius:999px;font-weight:700;transition:.3s;z-index:50;max-width:90vw;text-align:center}
+.toast.show{transform:translate(-50%,0);opacity:1}
+</style>
+<dialog id="dlg"><div class="dlg" id="dlgBody"></div></dialog>
+<div class="toast" id="toast" role="status"></div>
+
+<script>
+{
+const LOCS=['學生活動中心','圖書館','第一餐廳','管理學院','宿舍區'];
+const ALIAS=[['學活','學生活動中心'],['圖館','圖書館'],['一餐','第一餐廳'],['學餐','第一餐廳'],['管院','管理學院'],['宿舍','宿舍區']];
+const CATS=['正餐','點心','飲品','蔬果','其他'];
+const CATK=[['蔬果',/香蕉|蘋果|水果|蔬菜|芭樂|橘/],['正餐',/便當|飯|麵|餐盒|水餃|炒/],['飲品',/茶|咖啡|飲料|果汁|豆漿|牛奶|礦泉水|開水/],['點心',/餅|蛋糕|麵包|三明治|甜|點心|吐司/]];
+const M=60000,K='foodloop-v1',K2='foodloop-cloud-v1';
+/* ▼ 貼上 Firebase 設定（firebaseConfig），留空 null 則為單機展示模式 */
+const FB={apiKey:"AIzaSyCM0IMDNO6tl8UBHHIpE2FOAOQAygzbAuE",authDomain:"foodloop-b9a70.firebaseapp.com",projectId:"foodloop-b9a70",storageBucket:"foodloop-b9a70.firebasestorage.app",messagingSenderId:"501308310848",appId:"1:501308310848:web:2dff0539661b80aa83e6a5"};
+let cloud=false,loading=!!FB,db=null,hl=null;
+const LOG=[['v1.2','接上 Firebase 雲端資料庫：所有裝置即時同步同一份剩食清單，預約以交易方式扣除份數'],['v1.1','依使用回饋修正：地點改為可自由輸入任何教室（附常用建議）、新增食物 LOGO、導覽列加上圖示（首頁、找剩食、發布、我的成就）、可安裝為手機 App（PWA）'],['v1.0','首版：剩食清單、AI 一句話填表、預約取餐碼、惜食成就、RWD 響應式版面']];
+const $=id=>document.getElementById(id);
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+
+function seed(){const n=Date.now();return{items:[
+ {id:'s1',name:'社團成果展排骨便當',qty:12,loc:'學生活動中心',cat:'正餐',veg:false,dl:n+38*M,note:'3 樓 302 室門口，請自備袋子',by:'熱舞社'},
+ {id:'s2',name:'蔬食咖哩飯',qty:5,loc:'第一餐廳',cat:'正餐',veg:true,dl:n+12*M,note:'櫃台報取餐碼',by:'第一餐廳'},
+ {id:'s3',name:'講座茶點手工餅乾',qty:30,loc:'管理學院',cat:'點心',veg:true,dl:n+75*M,note:'B1 演講廳外桌上',by:'管院學會'},
+ {id:'s4',name:'無糖綠茶',qty:18,loc:'圖書館',cat:'飲品',veg:true,dl:n+110*M,note:'1 樓服務台',by:'讀書會'},
+ {id:'s5',name:'迎新剩下的香蕉',qty:8,loc:'宿舍區',cat:'蔬果',veg:true,dl:n+24*M,note:'女二舍交誼廳',by:'宿委會'},
+ {id:'s6',name:'雞肉三明治',qty:6,loc:'綜合教學大樓 A305',cat:'點心',veg:false,dl:n+52*M,note:'教室門口桌上',by:'資工系學會'}
+],res:[],saved:0,posted:0}}
+
+let st=null;
+function loadLocal(){st=null;try{const s=JSON.parse(localStorage.getItem(K));if(s&&Array.isArray(s.items))st=s}catch(e){}if(!st)st=seed()}
+if(FB)st={items:[],res:[],saved:0,posted:0};else loadLocal();
+const save=()=>{try{if(cloud)localStorage.setItem(K2,JSON.stringify({res:st.res,saved:st.saved,posted:st.posted}));else localStorage.setItem(K,JSON.stringify(st))}catch(e){}};
+const f={loc:'全部',q:'',veg:false,sort:'dl'};
+
+function left(dl){return dl-Date.now()}
+function fmt(ms){if(ms<=0)return'已截止';const t=Math.floor(ms/1000),m=Math.floor(t/60),s=t%60;if(m>=60)return`剩 ${Math.floor(m/60)} 小時 ${m%60} 分`;return`剩 ${m}:${String(s).padStart(2,'0')}`}
+function toast(t){const e=$('toast');e.textContent=t;e.classList.add('show');clearTimeout(toast.t);toast.t=setTimeout(()=>e.classList.remove('show'),2600)}
+
+function locs(){const c={};st.items.forEach(i=>{c[i.loc]=(c[i.loc]||0)+1});return Object.keys(c).sort((a,b)=>c[b]-c[a])}
+function chips(){const L=locs();if(f.loc!=='全部'&&!L.includes(f.loc))f.loc='全部';$('locList').innerHTML=[...new Set([...L,...LOCS])].map(l=>`<option value="${esc(l)}">`).join('');$('locChips').innerHTML=['全部',...L].map(l=>`<button class="chip" type="button" data-loc="${esc(l)}" aria-pressed="${l===f.loc}">${esc(l)}</button>`).join('')}
+
+function card(i){
+ const ms=left(i.dl),off=ms<=0||i.qty<=0,hot=ms>0&&ms<15*M;
+ return`<article class="card${off?' off':''}" id="c-${esc(i.id)}">
+  <div class="tags"><span class="tag">${esc(i.cat)}</span>${i.veg?'<span class="tag v">素食</span>':''}${hot?'<span class="tag hurry">快截止</span>':''}</div>
+  <h3>${esc(i.name)}</h3>
+  <p class="where">${esc(i.loc)}${i.note?'・'+esc(i.note):''}</p>
+  <div class="meta"><span><b>${i.qty}</b> 份</span><span class="cd${hot?' hot':''}" data-dl="${i.dl}">${fmt(ms)}</span></div>
+  <div class="bar"><i class="${hot?'hot':''}" data-dl="${i.dl}" style="width:${Math.max(0,Math.min(100,ms/(120*M)*100))}%"></i></div>
+  <button class="btn" type="button" data-r="${esc(i.id)}" ${off?'disabled':''}>${i.qty<=0?'已被領完':ms<=0?'已截止':'預約領取'}</button>
+  <small>由 ${esc(i.by||'匿名')} 發布</small></article>`}
+
+function list(){
+ const q=f.q.trim();
+ let a=st.items.filter(i=>(f.loc==='全部'||i.loc===f.loc)&&(!f.veg||i.veg)&&(!q||(i.name+i.loc+i.note+i.by+i.cat).includes(q)));
+ const act=i=>left(i.dl)>0&&i.qty>0;
+ a.sort((x,y)=>(act(y)-act(x))||(f.sort==='qty'?y.qty-x.qty:x.dl-y.dl));
+ $('grid').innerHTML=a.length?a.map(card).join(''):loading?'<div class="empty">正在連線雲端資料庫…</div>':(cloud&&!st.items.length)?'<div class="empty">目前還沒有人上架剩食。<br>到「發布」上架第一份，或先放入範例看看。<br><button class="btn" type="button" data-seed="1">放入範例剩食（展示用）</button></div>':'<div class="empty">這個條件下目前沒有剩食。<br>換個地點看看，或晚點再回來。</div>';
+ if(hl){const c=$('c-'+hl);if(c){c.classList.add('new');hl=null}}
+ hero()}
+
+function hero(){
+ const act=st.items.filter(i=>left(i.dl)>0&&i.qty>0);
+ $('hQty').textContent=act.reduce((s,i)=>s+i.qty,0);
+ $('hLoc').textContent=new Set(act.map(i=>i.loc)).size;
+ $('hSaved').textContent=st.saved}
+
+function me(){
+ $('mSaved').textContent=st.saved;$('mCo2').textContent=st.saved;$('mPost').textContent=st.posted;
+ const B=[['第一口惜食','領取 1 份',st.saved>=1],['惜食新手','領取 3 份',st.saved>=3],['校園惜食英雄','領取 10 份',st.saved>=10],['分享者','上架 1 次',st.posted>=1]];
+ $('badges').innerHTML=B.map(([n,d,on])=>`<div class="badge${on?' on':''}">${n}<small>${d}</small></div>`).join('');
+ const r=st.res.slice().reverse();
+ $('resList').innerHTML=r.length?r.map(x=>`<div class="r${x.status!=='wait'?' done':''}"><div><div class="code">${esc(x.code)}</div>${esc(x.name)} × ${x.n}・${esc(x.loc)}</div>
+  <div class="acts">${x.status==='wait'?`<button class="btn" type="button" data-pick="${esc(x.id)}">已領取</button><button class="btn alt" type="button" data-cancel="${esc(x.id)}">取消</button>`:`<span>${x.status==='done'?'已領取，謝謝你':'已取消'}</span>`}</div></div>`).join(''):'<p style="opacity:.7;margin:0">還沒有預約。到「找剩食」挑一份吧。</p>';
+ hero()}
+
+function qr(code){
+ let h=0;for(const c of code)h=(h*31+c.charCodeAt(0))>>>0;
+ const rnd=()=>(h=(h*1103515245+12345)>>>0)/4294967296;
+ const N=21;let s='';
+ const fin=(x,y)=>`<rect x="${x}" y="${y}" width="7" height="7" fill="#000"/><rect x="${x+1}" y="${y+1}" width="5" height="5" fill="#fff"/><rect x="${x+2}" y="${y+2}" width="3" height="3" fill="#000"/>`;
+ for(let y=0;y<N;y++)for(let x=0;x<N;x++){const inF=(x<8&&y<8)||(x>12&&y<8)||(x<8&&y>12);if(!inF&&rnd()>.5)s+=`<rect x="${x}" y="${y}" width="1" height="1" fill="#000"/>`}
+ return`<svg class="qr" viewBox="0 0 21 21" shape-rendering="crispEdges" role="img" aria-label="示意取餐條碼">${s}${fin(0,0)}${fin(14,0)}${fin(0,14)}</svg>`}
+
+let cur=null,n=1;
+function openR(id){
+ cur=st.items.find(i=>i.id===id);if(!cur)return;n=1;
+ const max=Math.min(3,cur.qty);
+ $('dlgBody').innerHTML=`<h3>預約 ${esc(cur.name)}</h3><p style="margin:0;color:var(--mute)">${esc(cur.loc)}${cur.note?'・'+esc(cur.note):''}</p>
+  <div class="step"><button type="button" id="minus" aria-label="減少">−</button><b id="nv">1</b><button type="button" id="plus" aria-label="增加">+</button></div>
+  <p class="mini" style="margin:0">每人最多 ${max} 份，請在 <span class="cd" data-dl="${cur.dl}">${fmt(left(cur.dl))}</span> 內領取</p>
+  <div style="display:flex;gap:10px;justify-content:center"><button class="btn alt" type="button" id="close">先不要</button><button class="btn hot" type="button" id="ok">確認預約</button></div>`;
+ $('dlg').showModal();
+ $('minus').onclick=()=>{n=Math.max(1,n-1);$('nv').textContent=n};
+ $('plus').onclick=()=>{n=Math.min(max,n+1);$('nv').textContent=n};
+ $('close').onclick=()=>$('dlg').close();
+ $('ok').onclick=confirmR}
+
+async function confirmR(){
+ if(left(cur.dl)<=0||cur.qty<n){toast('來不及了，這份剩食已截止或份數不足');$('dlg').close();list();return}
+ if(cloud){
+  $('ok').disabled=true;$('ok').textContent='預約中…';
+  try{await db.runTransaction(async t=>{const ref=db.collection('items').doc(cur.id);const d=await t.get(ref);if(!d.exists)throw new Error('short');const q=d.data().qty;if(q<n||d.data().dl<=Date.now())throw new Error('short');t.update(ref,{qty:q-n})})}
+  catch(e){toast(e.message==='short'?'來不及了，份數不足或已截止':'網路連線失敗，請再試一次');$('dlg').close();return}
+ }else cur.qty-=n;
+ const code=String(1000+Math.floor(Math.random()*9000));
+ st.res.push({id:'r'+Date.now(),itemId:cur.id,name:cur.name,loc:cur.loc,n,code,status:'wait'});
+ save();list();me();
+ $('dlgBody').innerHTML=`<h3>預約成功</h3><p style="margin:0">到 ${esc(cur.loc)} 出示取餐碼</p><div class="bigcode">${code}</div>${qr(code)}<p class="mini" style="margin:0">${esc(cur.name)} × ${n}・取餐碼也存在「我的預約」</p><button class="btn" type="button" id="close">好的</button>`;
+ $('close').onclick=()=>$('dlg').close()}
+
+$('dlg').addEventListener('click',e=>{if(e.target===$('dlg'))$('dlg').close()});
+
+document.addEventListener('click',e=>{
+ const t=e.target.closest('button');if(!t)return;
+ if(t.dataset.loc){f.loc=t.dataset.loc;chips();list()}
+ else if(t.dataset.r)openR(t.dataset.r);
+ else if(t.dataset.pick){const r=st.res.find(x=>x.id===t.dataset.pick);if(r&&r.status==='wait'){r.status='done';st.saved+=r.n;save();me();toast(`太好了，又救下 ${r.n} 份食物`)}}
+ else if(t.dataset.cancel){const r=st.res.find(x=>x.id===t.dataset.cancel);if(r&&r.status==='wait'){r.status='cancel';if(cloud){db.collection('items').doc(r.itemId).update({qty:firebase.firestore.FieldValue.increment(r.n)}).catch(()=>toast('網路連線失敗，份數稍後再釋出'))}else{const i=st.items.find(x=>x.id===r.itemId);if(i)i.qty+=r.n}save();list();me();toast('已取消，份數已釋出給其他人')}}
+ else if(t.dataset.seed&&cloud){t.disabled=true;const b=db.batch();seed().items.forEach(({id,...d})=>{d.created=Date.now();b.set(db.collection('items').doc(),d)});b.commit().then(()=>toast('已放入範例剩食')).catch(()=>{t.disabled=false;toast('網路連線失敗，請再試一次')})}
+ else if(t.dataset.ex){$('aiText').value=t.dataset.ex;parse()}
+});
+$('q').addEventListener('input',e=>{f.q=e.target.value;list()});
+$('sort').addEventListener('change',e=>{f.sort=e.target.value;list()});
+$('vegOnly').addEventListener('change',e=>{f.veg=e.target.checked;list()});
+
+/* AI 一句話填表（規則式模擬） */
+const CN={'一':1,'二':2,'兩':2,'三':3,'四':4,'五':5,'六':6,'七':7,'八':8,'九':9,'十':10};
+function cnum(s){if(/^\d+$/.test(s))return+s;if(s.length===1)return CN[s]||0;if(s[0]==='十')return 10+(CN[s[1]]||0);if(s[1]==='十')return CN[s[0]]*10+(CN[s[2]]||0);return 0}
+const pad=x=>String(x).padStart(2,'0');
+function parse(){
+ const t=$('aiText').value.trim(),got=[];
+ if(!t){$('found').innerHTML='<span class="miss">請先輸入一句話</span>';return}
+ document.querySelectorAll('#form .filled').forEach(e=>e.classList.remove('filled'));
+ const set=(id,v)=>{const e=$(id);if(e.type==='checkbox')e.checked=v;else e.value=v;e.classList.add('filled')};
+ const room=i=>{const m=t.slice(i).match(/^\s*([A-Za-z]?\d{3,4})(?!\s*(?:個|份|盒|杯|袋|顆|片|根|瓶|包|條|分))/);return m?' '+m[1]:''};
+ const cands=[];
+ LOCS.forEach(l=>{const i=t.indexOf(l);if(i>=0)cands.push({i,v:l+room(i+l.length)})});
+ ALIAS.forEach(([k,v])=>{const i=t.indexOf(k);if(i>=0)cands.push({i,v:v+room(i+k.length)})});
+ const re=/[\u4e00-\u9fa5A-Za-z]{0,8}?(?:大樓|館|中心|學院|教室|廳|宿舍|舍|餐廳|樓)(?:\s*\d{1,2}\s*樓)?(?:\s*[A-Za-z]?\d{3,4}(?!\s*(?:個|份|盒|杯|袋|顆|片|根|瓶|包|條|分)))?/g;let mt;
+ while((mt=re.exec(t))){let v=mt[0].replace(/^(今天|現在|剛剛|我們|這裡|這邊)?(在|於)?/,'').trim();if(/^\d+\s*樓$/.test(v)||v.length<2)continue;cands.push({i:mt.index+mt[0].indexOf(v),v})}
+ cands.sort((x,y)=>x.i-y.i||y.v.length-x.v.length);
+ if(cands.length){const v=cands[0].v.replace(/\s+/g,' ');set('fLoc',v);got.push(['地點',v])}
+ const q=t.match(/([0-9]+|[一二兩三四五六七八九十]{1,3})\s*(個|份|盒|杯|袋|顆|片|根|瓶|包|條)\s*([^\s，,。；;、！!]+)?/);
+ if(q){const v=cnum(q[1]);if(v){set('fQty',v);got.push(['數量',v+' 份'])}
+  if(q[3]){let nm=q[3].replace(/^(的|素食|素)/,'').replace(/(，|,|。).*/,'');if(nm){set('fName',nm);got.push(['品名',nm])}}}
+ const veg=/素/.test(t);set('fVeg',veg);if(veg)got.push(['素食','是']);
+ const nm=$('fName').value;
+ const c=(CATK.find(([,r])=>r.test(nm||t))||['其他'])[0];set('fCat',c);got.push(['分類',c]);
+ let hm=null;const mm=t.match(/(\d+)\s*分鐘/);
+ if(mm){const d=new Date(Date.now()+ +mm[1]*M);hm=[d.getHours(),d.getMinutes()]}
+ else{const tm=t.match(/(早上|上午|中午|下午|晚上|傍晚)?\s*([0-9]{1,2}|[一二三四五六七八九十]{1,2})\s*(?:點|:|：)\s*(半|[0-9]{1,2})?/);
+  if(tm){let h=cnum(tm[2]),m=tm[3]==='半'?30:(+tm[3]||0);if(/下午|晚上|傍晚/.test(tm[1]||'')&&h<12)h+=12;if(h<24)hm=[h,m]}}
+ if(hm){set('fTime',pad(hm[0])+':'+pad(hm[1]));got.push(['截止',pad(hm[0])+':'+pad(hm[1])])}
+ const nt=t.match(/(\d+\s*樓|[A-Z]?\d{3}\s*室?|B\d\s*[^\s，,。]*|門口|櫃台|服務台|交誼廳)[^\s，,。]*/);
+ const ntx=nt?nt[0].replace(/(剩|還有|還|有|放).*$/,'').trim():'';
+ if(ntx){set('fNote',ntx);got.push(['取餐說明',ntx])}
+ const need=[['品名','fName'],['數量','fQty'],['地點',null],['截止','fTime']];
+ const miss=need.filter(([k])=>!got.some(g=>g[0]===k)).map(([k])=>k);
+ $('found').innerHTML=got.map(([k,v])=>`<span>${esc(k)}：${esc(v)}</span>`).join('')+miss.map(k=>`<span class="miss">沒抓到${k}，請手動補上</span>`).join('');
+ toast(miss.length?`已整理 ${got.length} 個欄位，還差 ${miss.length} 個`:'整理完成，確認後就能上架')}
+$('aiGo').addEventListener('click',parse);
+
+$('fCat').innerHTML=CATS.map(c=>`<option>${c}</option>`).join('');
+
+
+$('form').addEventListener('submit',async e=>{
+ e.preventDefault();
+ const name=$('fName').value.trim(),qty=+$('fQty').value,loc=$('fLoc').value,tm=$('fTime').value;
+ const miss=[!name&&'品名',!(qty>0)&&'數量',!loc&&'地點',!tm&&'截止時間'].filter(Boolean);
+ if(miss.length){$('fErr').textContent='還缺：'+miss.join('、');return}
+ const [h,m]=tm.split(':').map(Number),d=new Date();d.setHours(h,m,0,0);
+ if(d.getTime()<=Date.now()){$('fErr').textContent='截止時間已經過了，請選擇稍晚的時間';return}
+ const it={id:'p'+Date.now(),name,qty:Math.min(500,Math.floor(qty)),loc,cat:$('fCat').value,veg:$('fVeg').checked,dl:d.getTime(),note:$('fNote').value.trim(),by:$('fBy').value.trim()||'匿名'};
+ if(cloud){const {id,...d}=it;d.created=Date.now();const sb=e.target.querySelector('[type=submit]');sb.disabled=true;
+  try{const ref=await db.collection('items').add(d);hl=ref.id}catch(err){sb.disabled=false;$('fErr').textContent='上架失敗，請確認網路連線後再試';return}
+  sb.disabled=false}
+ else st.items.unshift(it);
+ st.posted++;save();
+ f.loc='全部';f.q='';$('q').value='';chips();list();me();
+ e.target.reset();$('aiText').value='';$('found').innerHTML='';$('fErr').textContent='';
+ document.querySelectorAll('#form .filled').forEach(x=>x.classList.remove('filled'));
+ $('list').scrollIntoView();if(!cloud){const c=$('c-'+it.id);if(c)c.classList.add('new')}
+ toast('上架成功！大家現在看得到了')});
+$('form').addEventListener('reset',()=>{$('fErr').textContent='';document.querySelectorAll('#form .filled').forEach(x=>x.classList.remove('filled'))});
+
+$('reset').addEventListener('click',()=>{if(cloud){st.res=[];st.saved=0;st.posted=0;save();me();toast('已重設我的預約與成就');return}st=seed();save();f.loc='全部';chips();list();me();toast('已重設為展示資料');$('home').scrollIntoView()});
+
+let deferred=null;
+const standalone=matchMedia('(display-mode: standalone)').matches||navigator.standalone===true;
+if(standalone)$('installBtn').hidden=true;
+window.addEventListener('beforeinstallprompt',e=>{e.preventDefault();deferred=e});
+window.addEventListener('appinstalled',()=>{$('installBtn').hidden=true;toast('已安裝到主畫面')});
+$('installBtn').addEventListener('click',async()=>{
+ if(deferred){deferred.prompt();try{await deferred.userChoice}catch(e){}deferred=null;return}
+ const ios=/iphone|ipad|ipod/i.test(navigator.userAgent);
+ const iosS='<li><b>iPhone／iPad（Safari）</b>：點下方「分享」按鈕 → 選「加入主畫面」→「新增」。</li>';
+ const andS='<li><b>Android（Chrome）</b>：點右上角「⋮」選單 → 選「安裝應用程式」或「加到主畫面」。</li>';
+ $('dlgBody').innerHTML=`<svg style="width:84px;height:84px;margin:0 auto;border-radius:20px;box-shadow:3px 3px 0 var(--ink)" aria-hidden="true"><use href="#logo"/></svg><h3>把惜食雷達裝到手機</h3><p style="margin:0;color:var(--mute)">安裝後會出現在主畫面，打開就是全螢幕 App，離線也能瀏覽。</p><ol style="text-align:start;margin:0;padding-left:20px;display:grid;gap:8px">${ios?iosS+andS:andS+iosS}</ol><p class="mini" style="margin:0">請用手機瀏覽器開啟網站的正式網址（例如 GitHub Pages）再安裝；在預覽頁裡無法安裝。</p><button class="btn" type="button" id="close">知道了</button>`;
+ $('dlg').showModal();$('close').onclick=()=>$('dlg').close()});
+try{if('serviceWorker' in navigator&&/^https?:$/.test(location.protocol))navigator.serviceWorker.register('sw.js').catch(()=>{})}catch(e){}
+
+$('log').innerHTML=LOG.map(([v,t])=>`<li>${esc(v)}：${esc(t)}</li>`).join('');
+
+let lastAct=-1;
+setInterval(()=>{
+ document.querySelectorAll('.cd[data-dl]').forEach(e=>{const ms=left(+e.dataset.dl);e.textContent=fmt(ms);e.classList.toggle('hot',ms>0&&ms<15*M)});
+ document.querySelectorAll('.bar i[data-dl]').forEach(e=>{const ms=left(+e.dataset.dl);e.style.width=Math.max(0,Math.min(100,ms/(120*M)*100))+'%';e.classList.toggle('hot',ms>0&&ms<15*M)});
+ const act=st.items.filter(i=>left(i.dl)>0&&i.qty>0).length;
+ if(lastAct!==-1&&act!==lastAct&&!$('dlg').open)list();lastAct=act;
+},1000);
+
+const tabs=[...document.querySelectorAll('#tabbar a,.links a')];
+if('IntersectionObserver' in window){const io=new IntersectionObserver(es=>{for(const e of es)if(e.isIntersecting)tabs.forEach(a=>a.classList.toggle('on',a.dataset.s===e.target.id))},{rootMargin:'-45% 0px -50% 0px'});['home','about','list','post','me'].forEach(id=>{const el=$(id);if(el)io.observe(el)})}
+function mode(){const e=$('mode');e.classList.toggle('on',cloud);e.innerHTML=cloud?'<i></i>雲端即時同步中・所有裝置看到同一份清單':loading?'<i></i>連線中…':'<i></i>展示模式・資料只存在這台裝置';$('reset').textContent=cloud?'重設我的預約與成就':'重設展示資料'}
+function sdk(m){return new Promise((ok,no)=>{const s=document.createElement('script');s.src=`https://www.gstatic.com/firebasejs/10.14.1/firebase-${m}-compat.js`;s.onload=ok;s.onerror=no;document.head.appendChild(s)})}
+function fallback(){if(cloud)return;loading=false;loadLocal();chips();list();me();mode()}
+async function initCloud(){
+ const to=setTimeout(fallback,9000);
+ try{await sdk('app');await sdk('firestore');firebase.initializeApp(FB);db=firebase.firestore();
+  db.collection('items').onSnapshot(sn=>{
+   if(!cloud){clearTimeout(to);cloud=true;loading=false;let p=null;try{p=JSON.parse(localStorage.getItem(K2))}catch(e){}st={items:[],res:(p&&p.res)||[],saved:(p&&p.saved)||0,posted:(p&&p.posted)||0};mode();me()}
+   st.items=sn.docs.map(d=>({...d.data(),id:d.id})).filter(i=>typeof i.dl==='number'&&i.dl>Date.now()-60*M);
+   if(cur){const f=st.items.find(i=>i.id===cur.id);if(f)cur=f}
+   chips();list();
+  },err=>{console.warn(err);if(!cloud){clearTimeout(to);fallback()}else toast('雲端連線中斷，正在重新連線…')});
+ }catch(e){clearTimeout(to);fallback()}
+}
+chips();list();me();mode();
+if(FB)initCloud();
+}
+</script>
+</body>
+</html>
