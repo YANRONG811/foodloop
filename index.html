@@ -191,10 +191,12 @@ body{padding-bottom:calc(60px + env(safe-area-inset-bottom))}
 .card small{font-size:13px;color:var(--mute)}
 @media(max-width:640px){.chips{flex-wrap:nowrap;overflow-x:auto;scrollbar-width:none;margin:0 -20px;padding:2px 20px;scroll-snap-type:x proximity}.chips::-webkit-scrollbar{display:none}.chip{flex:none;scroll-snap-align:start}.tools select{flex:1 1 auto}.tools{margin:14px 0}}
 @media(min-width:1600px){.grid{grid-template-columns:repeat(4,minmax(0,1fr))}}
+.mode{font-size:14px;font-weight:700;margin:0;display:flex;align-items:center;gap:8px;color:var(--mute)}.mode i{width:10px;height:10px;border-radius:50%;background:var(--mute);flex:none}.mode.on{color:var(--leaf)}.mode.on i{background:var(--leaf);box-shadow:0 0 0 4px rgba(47,158,91,.2)}
+.empty .btn{margin-top:14px}
 .empty{grid-column:1/-1;text-align:center;padding:40px;border:2px dashed var(--mute);border-radius:20px;color:var(--mute)}
 </style>
 <section id="list"><div class="wrap">
-  <div class="head"><div><h2>現在可以領的剩食</h2><p class="lead" style="margin-bottom:0">倒數時間每秒更新，紅色代表 15 分鐘內截止。</p></div><p class="mini">以下為展示用範例資料</p></div>
+  <div class="head"><div><h2>現在可以領的剩食</h2><p class="lead" style="margin-bottom:0">倒數時間每秒更新，紅色代表 15 分鐘內截止。</p></div><p class="mode" id="mode"></p></div>
   <div class="tools">
     <div class="chips" id="locChips" role="group" aria-label="依地點篩選"></div>
   </div>
@@ -329,8 +331,11 @@ const LOCS=['學生活動中心','圖書館','第一餐廳','管理學院','宿�
 const ALIAS=[['學活','學生活動中心'],['圖館','圖書館'],['一餐','第一餐廳'],['學餐','第一餐廳'],['管院','管理學院'],['宿舍','宿舍區']];
 const CATS=['正餐','點心','飲品','蔬果','其他'];
 const CATK=[['蔬果',/香蕉|蘋果|水果|蔬菜|芭樂|橘/],['正餐',/便當|飯|麵|餐盒|水餃|炒/],['飲品',/茶|咖啡|飲料|果汁|豆漿|牛奶|礦泉水|開水/],['點心',/餅|蛋糕|麵包|三明治|甜|點心|吐司/]];
-const M=60000,K='foodloop-v1';
-const LOG=[['v1.1','依使用回饋修正：地點改為可自由輸入任何教室（附常用建議）、新增食物 LOGO、導覽列加上圖示（首頁、找剩食、發布、我的成就）、可安裝為手機 App（PWA）'],['v1.0','首版：剩食清單、AI 一句話填表、預約取餐碼、惜食成就、RWD 響應式版面']];
+const M=60000,K='foodloop-v1',K2='foodloop-cloud-v1';
+/* ▼ 貼上 Firebase 設定（firebaseConfig），留空 null 則為單機展示模式 */
+const FB={apiKey:"AIzaSyCM0IMDNO6tl8UBHHIpE2FOAOQAygzbAuE",authDomain:"foodloop-b9a70.firebaseapp.com",projectId:"foodloop-b9a70",storageBucket:"foodloop-b9a70.firebasestorage.app",messagingSenderId:"501308310848",appId:"1:501308310848:web:2dff0539661b80aa83e6a5"};
+let cloud=false,loading=!!FB,db=null,hl=null;
+const LOG=[['v1.2','接上 Firebase 雲端資料庫：所有裝置即時同步同一份剩食清單，預約以交易方式扣除份數'],['v1.1','依使用回饋修正：地點改為可自由輸入任何教室（附常用建議）、新增食物 LOGO、導覽列加上圖示（首頁、找剩食、發布、我的成就）、可安裝為手機 App（PWA）'],['v1.0','首版：剩食清單、AI 一句話填表、預約取餐碼、惜食成就、RWD 響應式版面']];
 const $=id=>document.getElementById(id);
 const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 
@@ -344,9 +349,9 @@ function seed(){const n=Date.now();return{items:[
 ],res:[],saved:0,posted:0}}
 
 let st=null;
-try{const s=JSON.parse(localStorage.getItem(K));if(s&&Array.isArray(s.items))st=s}catch(e){}
-if(!st)st=seed();
-const save=()=>{try{localStorage.setItem(K,JSON.stringify(st))}catch(e){}};
+function loadLocal(){st=null;try{const s=JSON.parse(localStorage.getItem(K));if(s&&Array.isArray(s.items))st=s}catch(e){}if(!st)st=seed()}
+if(FB)st={items:[],res:[],saved:0,posted:0};else loadLocal();
+const save=()=>{try{if(cloud)localStorage.setItem(K2,JSON.stringify({res:st.res,saved:st.saved,posted:st.posted}));else localStorage.setItem(K,JSON.stringify(st))}catch(e){}};
 const f={loc:'全部',q:'',veg:false,sort:'dl'};
 
 function left(dl){return dl-Date.now()}
@@ -372,7 +377,8 @@ function list(){
  let a=st.items.filter(i=>(f.loc==='全部'||i.loc===f.loc)&&(!f.veg||i.veg)&&(!q||(i.name+i.loc+i.note+i.by+i.cat).includes(q)));
  const act=i=>left(i.dl)>0&&i.qty>0;
  a.sort((x,y)=>(act(y)-act(x))||(f.sort==='qty'?y.qty-x.qty:x.dl-y.dl));
- $('grid').innerHTML=a.length?a.map(card).join(''):`<div class="empty">這個條件下目前沒有剩食。<br>換個地點看看，或晚點再回來。</div>`;
+ $('grid').innerHTML=a.length?a.map(card).join(''):loading?'<div class="empty">正在連線雲端資料庫…</div>':(cloud&&!st.items.length)?'<div class="empty">目前還沒有人上架剩食。<br>到「發布」上架第一份，或先放入範例看看。<br><button class="btn" type="button" data-seed="1">放入範例剩食（展示用）</button></div>':'<div class="empty">這個條件下目前沒有剩食。<br>換個地點看看，或晚點再回來。</div>';
+ if(hl){const c=$('c-'+hl);if(c){c.classList.add('new');hl=null}}
  hero()}
 
 function hero(){
@@ -412,9 +418,13 @@ function openR(id){
  $('close').onclick=()=>$('dlg').close();
  $('ok').onclick=confirmR}
 
-function confirmR(){
+async function confirmR(){
  if(left(cur.dl)<=0||cur.qty<n){toast('來不及了，這份剩食已截止或份數不足');$('dlg').close();list();return}
- cur.qty-=n;
+ if(cloud){
+  $('ok').disabled=true;$('ok').textContent='預約中…';
+  try{await db.runTransaction(async t=>{const ref=db.collection('items').doc(cur.id);const d=await t.get(ref);if(!d.exists)throw new Error('short');const q=d.data().qty;if(q<n||d.data().dl<=Date.now())throw new Error('short');t.update(ref,{qty:q-n})})}
+  catch(e){toast(e.message==='short'?'來不及了，份數不足或已截止':'網路連線失敗，請再試一次');$('dlg').close();return}
+ }else cur.qty-=n;
  const code=String(1000+Math.floor(Math.random()*9000));
  st.res.push({id:'r'+Date.now(),itemId:cur.id,name:cur.name,loc:cur.loc,n,code,status:'wait'});
  save();list();me();
@@ -428,7 +438,8 @@ document.addEventListener('click',e=>{
  if(t.dataset.loc){f.loc=t.dataset.loc;chips();list()}
  else if(t.dataset.r)openR(t.dataset.r);
  else if(t.dataset.pick){const r=st.res.find(x=>x.id===t.dataset.pick);if(r&&r.status==='wait'){r.status='done';st.saved+=r.n;save();me();toast(`太好了，又救下 ${r.n} 份食物`)}}
- else if(t.dataset.cancel){const r=st.res.find(x=>x.id===t.dataset.cancel);if(r&&r.status==='wait'){r.status='cancel';const i=st.items.find(x=>x.id===r.itemId);if(i)i.qty+=r.n;save();list();me();toast('已取消，份數已釋出給其他人')}}
+ else if(t.dataset.cancel){const r=st.res.find(x=>x.id===t.dataset.cancel);if(r&&r.status==='wait'){r.status='cancel';if(cloud){db.collection('items').doc(r.itemId).update({qty:firebase.firestore.FieldValue.increment(r.n)}).catch(()=>toast('網路連線失敗，份數稍後再釋出'))}else{const i=st.items.find(x=>x.id===r.itemId);if(i)i.qty+=r.n}save();list();me();toast('已取消，份數已釋出給其他人')}}
+ else if(t.dataset.seed&&cloud){t.disabled=true;const b=db.batch();seed().items.forEach(({id,...d})=>{d.created=Date.now();b.set(db.collection('items').doc(),d)});b.commit().then(()=>toast('已放入範例剩食')).catch(()=>{t.disabled=false;toast('網路連線失敗，請再試一次')})}
  else if(t.dataset.ex){$('aiText').value=t.dataset.ex;parse()}
 });
 $('q').addEventListener('input',e=>{f.q=e.target.value;list()});
@@ -475,23 +486,27 @@ $('aiGo').addEventListener('click',parse);
 $('fCat').innerHTML=CATS.map(c=>`<option>${c}</option>`).join('');
 
 
-$('form').addEventListener('submit',e=>{
+$('form').addEventListener('submit',async e=>{
  e.preventDefault();
  const name=$('fName').value.trim(),qty=+$('fQty').value,loc=$('fLoc').value,tm=$('fTime').value;
  const miss=[!name&&'品名',!(qty>0)&&'數量',!loc&&'地點',!tm&&'截止時間'].filter(Boolean);
  if(miss.length){$('fErr').textContent='還缺：'+miss.join('、');return}
  const [h,m]=tm.split(':').map(Number),d=new Date();d.setHours(h,m,0,0);
  if(d.getTime()<=Date.now()){$('fErr').textContent='截止時間已經過了，請選擇稍晚的時間';return}
- const it={id:'p'+Date.now(),name,qty:Math.min(500,qty),loc,cat:$('fCat').value,veg:$('fVeg').checked,dl:d.getTime(),note:$('fNote').value.trim(),by:$('fBy').value.trim()||'匿名'};
- st.items.unshift(it);st.posted++;save();
+ const it={id:'p'+Date.now(),name,qty:Math.min(500,Math.floor(qty)),loc,cat:$('fCat').value,veg:$('fVeg').checked,dl:d.getTime(),note:$('fNote').value.trim(),by:$('fBy').value.trim()||'匿名'};
+ if(cloud){const {id,...d}=it;d.created=Date.now();const sb=e.target.querySelector('[type=submit]');sb.disabled=true;
+  try{const ref=await db.collection('items').add(d);hl=ref.id}catch(err){sb.disabled=false;$('fErr').textContent='上架失敗，請確認網路連線後再試';return}
+  sb.disabled=false}
+ else st.items.unshift(it);
+ st.posted++;save();
  f.loc='全部';f.q='';$('q').value='';chips();list();me();
  e.target.reset();$('aiText').value='';$('found').innerHTML='';$('fErr').textContent='';
  document.querySelectorAll('#form .filled').forEach(x=>x.classList.remove('filled'));
- $('list').scrollIntoView();const c=$('c-'+it.id);if(c)c.classList.add('new');
+ $('list').scrollIntoView();if(!cloud){const c=$('c-'+it.id);if(c)c.classList.add('new')}
  toast('上架成功！大家現在看得到了')});
 $('form').addEventListener('reset',()=>{$('fErr').textContent='';document.querySelectorAll('#form .filled').forEach(x=>x.classList.remove('filled'))});
 
-$('reset').addEventListener('click',()=>{st=seed();save();f.loc='全部';chips();list();me();toast('已重設為展示資料');$('home').scrollIntoView()});
+$('reset').addEventListener('click',()=>{if(cloud){st.res=[];st.saved=0;st.posted=0;save();me();toast('已重設我的預約與成就');return}st=seed();save();f.loc='全部';chips();list();me();toast('已重設為展示資料');$('home').scrollIntoView()});
 
 let deferred=null;
 const standalone=matchMedia('(display-mode: standalone)').matches||navigator.standalone===true;
@@ -519,7 +534,22 @@ setInterval(()=>{
 
 const tabs=[...document.querySelectorAll('#tabbar a,.links a')];
 if('IntersectionObserver' in window){const io=new IntersectionObserver(es=>{for(const e of es)if(e.isIntersecting)tabs.forEach(a=>a.classList.toggle('on',a.dataset.s===e.target.id))},{rootMargin:'-45% 0px -50% 0px'});['home','about','list','post','me'].forEach(id=>{const el=$(id);if(el)io.observe(el)})}
-chips();list();me();
+function mode(){const e=$('mode');e.classList.toggle('on',cloud);e.innerHTML=cloud?'<i></i>雲端即時同步中・所有裝置看到同一份清單':loading?'<i></i>連線中…':'<i></i>展示模式・資料只存在這台裝置';$('reset').textContent=cloud?'重設我的預約與成就':'重設展示資料'}
+function sdk(m){return new Promise((ok,no)=>{const s=document.createElement('script');s.src=`https://www.gstatic.com/firebasejs/10.14.1/firebase-${m}-compat.js`;s.onload=ok;s.onerror=no;document.head.appendChild(s)})}
+function fallback(){if(cloud)return;loading=false;loadLocal();chips();list();me();mode()}
+async function initCloud(){
+ const to=setTimeout(fallback,9000);
+ try{await sdk('app');await sdk('firestore');firebase.initializeApp(FB);db=firebase.firestore();
+  db.collection('items').onSnapshot(sn=>{
+   if(!cloud){clearTimeout(to);cloud=true;loading=false;let p=null;try{p=JSON.parse(localStorage.getItem(K2))}catch(e){}st={items:[],res:(p&&p.res)||[],saved:(p&&p.saved)||0,posted:(p&&p.posted)||0};mode();me()}
+   st.items=sn.docs.map(d=>({...d.data(),id:d.id})).filter(i=>typeof i.dl==='number'&&i.dl>Date.now()-60*M);
+   if(cur){const f=st.items.find(i=>i.id===cur.id);if(f)cur=f}
+   chips();list();
+  },err=>{console.warn(err);if(!cloud){clearTimeout(to);fallback()}else toast('雲端連線中斷，正在重新連線…')});
+ }catch(e){clearTimeout(to);fallback()}
+}
+chips();list();me();mode();
+if(FB)initCloud();
 }
 </script>
 </body>
