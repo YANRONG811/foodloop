@@ -65,7 +65,7 @@ body{padding-bottom:calc(60px + env(safe-area-inset-bottom))}
 <nav><div class="wrap">
   <a class="logo" href="#home" aria-label="惜食雷達 FoodLoop 首頁"><svg aria-hidden="true"><use href="#logo"/></svg>惜食雷達 <span>FoodLoop</span></a>
   <div class="links">
-    <a href="#about" data-s="about" title="關於"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 11v5M12 7.5v.5"/></svg><span>關於</span></a>
+    <a href="#home" data-s="home" title="首頁"><svg viewBox="0 0 24 24"><path d="M3 11l9-7 9 7v9a1 1 0 0 1-1 1h-5v-6H9v6H4a1 1 0 0 1-1-1z"/></svg><span>首頁</span></a>
     <a href="#list" data-s="list" title="找剩食"><svg viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"/><path d="M20 20l-4-4"/></svg><span>找剩食</span></a>
     <a href="#post" data-s="post" title="發布"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 8v8M8 12h8"/></svg><span>發布</span></a>
     <a href="#me" data-s="me" title="我的成就"><svg viewBox="0 0 24 24"><path d="M12 3l2.6 5.3 5.9.9-4.3 4.1 1 5.8L12 16.4 6.8 19.1l1-5.8L3.5 9.2l5.9-.9z"/></svg><span>我的成就</span></a>
@@ -330,7 +330,7 @@ const ALIAS=[['學活','學生活動中心'],['圖館','圖書館'],['一餐','�
 const CATS=['正餐','點心','飲品','蔬果','其他'];
 const CATK=[['蔬果',/香蕉|蘋果|水果|蔬菜|芭樂|橘/],['正餐',/便當|飯|麵|餐盒|水餃|炒/],['飲品',/茶|咖啡|飲料|果汁|豆漿|牛奶|礦泉水|開水/],['點心',/餅|蛋糕|麵包|三明治|甜|點心|吐司/]];
 const M=60000,K='foodloop-v1';
-const LOG=[['v1.1','依使用回饋修正：地點改為可自由輸入任何教室（附常用建議）、新增食物 LOGO、導覽列改為「關於」並加上圖示、可安裝為手機 App（PWA）'],['v1.0','首版：剩食清單、AI 一句話填表、預約取餐碼、惜食成就、RWD 響應式版面']];
+const LOG=[['v1.1','依使用回饋修正：地點改為可自由輸入任何教室（附常用建議）、新增食物 LOGO、導覽列加上圖示（首頁、找剩食、發布、我的成就）、可安裝為手機 App（PWA）'],['v1.0','首版：剩食清單、AI 一句話填表、預約取餐碼、惜食成就、RWD 響應式版面']];
 const $=id=>document.getElementById(id);
 const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 
